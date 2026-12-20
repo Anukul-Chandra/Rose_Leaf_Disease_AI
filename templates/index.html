@@ -10,33 +10,79 @@
   <div class="container">
     <header class="header">
       <h1>Rose Leaf Disease Detection</h1>
-      <p>Upload leaf image and get instant prediction with confidence score.</p>
+      <p>Upload a rose leaf image for instant diagnosis and AI-powered plant care advice.</p>
     </header>
 
-    <div class="card">
-      <div class="upload-section">
-        <div class="img-preview" id="imgPreview">
-          <span class="img-text">No image selected</span>
+    <main class="card">
+      <!-- Left Panel: Upload, Preview, Classify & Result -->
+      <section class="diagnosis-panel">
+        <div class="upload-section">
+          <div class="img-preview" id="imgPreview">
+            <span class="img-text">No image selected</span>
+          </div>
+
+          <input type="file" id="imageInput" accept="image/*" />
+          <button id="predictBtn" class="btn">Classify Image</button>
+
+          <div class="inline-error hidden" id="predictError" role="alert"></div>
         </div>
 
-        <input type="file" id="imageInput" accept="image/*" />
-        <button id="predictBtn" class="btn">Classify Image</button>
-      </div>
-
-      <div class="result-section" id="resultSection">
-        <div class="result-card">
-          <h2>Prediction Result</h2>
-          <div class="result-item">
-            <span class="label">Class:</span>
-            <span class="value" id="className">-</span>
-          </div>
-          <div class="result-item">
-            <span class="label">Confidence:</span>
-            <span class="value" id="confidence">-</span>
+        <div class="result-section" id="resultSection">
+          <div class="result-card">
+            <h2>Prediction Result</h2>
+            <div class="result-item">
+              <span class="label">Class:</span>
+              <span class="value" id="className">-</span>
+            </div>
+            <div class="result-item">
+              <span class="label">Confidence:</span>
+              <span class="value" id="confidence">-</span>
+            </div>
+            <div class="warning-banner hidden" id="lowConfidenceWarning" role="status">
+              Low confidence (&lt; 60%) — detection may be uncertain. Try uploading a clearer, well-lit close-up leaf photo.
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </section>
+
+      <!-- Right Panel: AI Disease Assistant Chat -->
+      <section class="chat-panel" aria-label="AI Disease Assistant">
+        <div class="chat-header">
+          <div>
+            <h2>AI Disease Assistant</h2>
+            <p class="chat-subtitle">Ask in English, Bangla, or Banglish</p>
+          </div>
+          <span class="context-badge" id="chatContextBadge">Detect a leaf first</span>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-message assistant">
+            <div class="bubble">
+              Upload a rose leaf image and click <strong>Classify Image</strong> to get started, or ask a general rose care question below.
+            </div>
+          </div>
+        </div>
+
+        <div class="inline-error hidden" id="chatError" role="alert"></div>
+
+        <div class="chat-chips" id="chatChips">
+          <button type="button" class="chip" data-question="Treatment ki?">Treatment ki?</button>
+          <button type="button" class="chip" data-question="Ken hoy?">Ken hoy?</button>
+          <button type="button" class="chip" data-question="Prevention kivabe korbo?">Prevention kivabe korbo?</button>
+          <button type="button" class="chip" data-question="How do I care for this plant?">How do I care for this plant?</button>
+        </div>
+
+        <form class="chat-input-row" id="chatForm">
+          <input
+            type="text"
+            id="chatInput"
+            placeholder="Ask about symptoms, treatment, or prevention..."
+            autocomplete="off"
+          />
+          <button type="submit" id="sendChatBtn" class="btn send-btn">Send</button>
+        </form>
+      </section>
+    </main>
 
     <footer class="footer">
       <p>Powered by FastAPI + MobileNetV2</p>
@@ -47,53 +93,225 @@
     const imageInput = document.getElementById("imageInput");
     const imgPreview = document.getElementById("imgPreview");
     const predictBtn = document.getElementById("predictBtn");
-    const resultSection = document.getElementById("resultSection");
+    const predictError = document.getElementById("predictError");
 
     const className = document.getElementById("className");
     const confidence = document.getElementById("confidence");
+    const lowConfidenceWarning = document.getElementById("lowConfidenceWarning");
+
+    const chatContextBadge = document.getElementById("chatContextBadge");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatError = document.getElementById("chatError");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const sendChatBtn = document.getElementById("sendChatBtn");
+    const chatChips = document.getElementById("chatChips");
 
     let selectedFile = null;
+    let currentDiseaseClass = null;
+    let currentConfidence = null;
+    let chatHistory = [];
+    let isChatLoading = false;
+
+    function showError(el, msg) {
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function clearError(el) {
+      el.textContent = "";
+      el.classList.add("hidden");
+    }
+
+    function scrollChatToBottom() {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function appendMessage(role, text) {
+      const wrapper = document.createElement("div");
+      wrapper.className = `chat-message ${role}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+
+      wrapper.appendChild(bubble);
+      chatMessages.appendChild(wrapper);
+      scrollChatToBottom();
+      return wrapper;
+    }
+
+    function showTypingIndicator() {
+      const wrapper = document.createElement("div");
+      wrapper.className = "chat-message assistant typing-row";
+      wrapper.id = "typingIndicator";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble typing-bubble";
+      bubble.textContent = "Thinking...";
+
+      wrapper.appendChild(bubble);
+      chatMessages.appendChild(wrapper);
+      scrollChatToBottom();
+    }
+
+    function removeTypingIndicator() {
+      const indicator = document.getElementById("typingIndicator");
+      if (indicator) {
+        indicator.remove();
+      }
+    }
+
+    function resetChatForPrediction(predictedClass, confValue) {
+      currentDiseaseClass = predictedClass;
+      currentConfidence = confValue;
+      chatHistory = [];
+      clearError(chatError);
+      chatMessages.innerHTML = "";
+
+      const pct = (confValue * 100).toFixed(2);
+      chatContextBadge.textContent = `Context: ${predictedClass} (${pct}%)`;
+      chatContextBadge.classList.add("active");
+
+      let greeting = `Detected "${predictedClass}" with ${pct}% confidence. Ask me anything about its causes, treatment, or prevention!`;
+      if (confValue < 0.60) {
+        greeting += " Note: Confidence is below 60%, so this result may be uncertain — consider uploading a clearer leaf photo as well.";
+      }
+      appendMessage("assistant", greeting);
+    }
 
     imageInput.addEventListener("change", () => {
       const file = imageInput.files[0];
       if (!file) return;
 
       selectedFile = file;
+      clearError(predictError);
 
       const reader = new FileReader();
       reader.onload = () => {
-        imgPreview.innerHTML = `<img src="${reader.result}" alt="Leaf Image" />`;
+        imgPreview.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = reader.result;
+        img.alt = "Selected Rose Leaf";
+        imgPreview.appendChild(img);
       };
       reader.readAsDataURL(file);
     });
 
     predictBtn.addEventListener("click", async () => {
+      clearError(predictError);
+
       if (!selectedFile) {
-        alert("Please select an image first!");
+        showError(predictError, "Please select a rose leaf image first.");
         return;
       }
 
       const formData = new FormData();
       formData.append("file", selectedFile);
 
-      predictBtn.innerText = "Classifying...";
+      predictBtn.textContent = "Classifying...";
       predictBtn.disabled = true;
 
-      const response = await fetch("/predict", {
-        method: "POST",
-        body: formData,
-      });
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          body: formData,
+        });
 
-      const data = await response.json();
+        if (!response.ok) {
+          throw new Error(`Server returned status ${response.status}`);
+        }
 
-      predictBtn.innerText = "Classify Image";
-      predictBtn.disabled = false;
+        const data = await response.json();
 
-      if (data.success) {
-        className.innerText = data.class;
-        confidence.innerText = (data.confidence * 100).toFixed(2) + "%";
-      } else {
-        alert("Prediction failed: " + data.message);
+        if (data.success) {
+          const pct = (data.confidence * 100).toFixed(2);
+          className.textContent = data.class;
+          confidence.textContent = `${pct}% (${data.confidence})`;
+
+          if (data.confidence < 0.60) {
+            lowConfidenceWarning.classList.remove("hidden");
+          } else {
+            lowConfidenceWarning.classList.add("hidden");
+          }
+
+          resetChatForPrediction(data.class, data.confidence);
+        } else {
+          showError(predictError, data.message || "Prediction failed.");
+        }
+      } catch (err) {
+        showError(predictError, "Could not classify image. Please check your connection and try again.");
+      } finally {
+        predictBtn.textContent = "Classify Image";
+        predictBtn.disabled = false;
+      }
+    });
+
+    async function sendChatMessage(rawText) {
+      const message = rawText.trim();
+      if (!message || isChatLoading) return;
+
+      clearError(chatError);
+      isChatLoading = true;
+      sendChatBtn.disabled = true;
+      chatInput.disabled = true;
+
+      appendMessage("user", message);
+      chatInput.value = "";
+      showTypingIndicator();
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            disease_class: currentDiseaseClass,
+            confidence: currentConfidence,
+            history: chatHistory,
+          }),
+        });
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (_) {
+          data = null;
+        }
+
+        removeTypingIndicator();
+
+        if (!res.ok || !data || !data.success) {
+          const errMsg = (data && data.message) ? data.message : `Chat request failed (${res.status}).`;
+          showError(chatError, errMsg);
+          return;
+        }
+
+        appendMessage("assistant", data.reply);
+        chatHistory.push({ role: "user", text: message });
+        chatHistory.push({ role: "model", text: data.reply });
+      } catch (err) {
+        removeTypingIndicator();
+        showError(chatError, "Network error while contacting the assistant. Please try again.");
+      } finally {
+        isChatLoading = false;
+        sendChatBtn.disabled = false;
+        chatInput.disabled = false;
+        chatInput.focus();
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendChatMessage(chatInput.value);
+    });
+
+    chatChips.addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      const question = chip.getAttribute("data-question");
+      if (question) {
+        sendChatMessage(question);
       }
     });
   </script>
