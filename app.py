@@ -23,6 +23,7 @@ from torchvision import transforms, models
 
 load_dotenv()
 logger = logging.getLogger(__name__)
+torch.set_num_threads(1)
 
 app = FastAPI(title="Rose Leaf Disease Detection API")
 
@@ -237,14 +238,14 @@ def generate_gradcam_overlay(
         cam = (weights * activations).sum(dim=1, keepdim=True)
         cam = F.relu(cam)
 
-        # Work between 720px and 1024px on the longer side for crisp text & bounded RAM
+        # Work between 560px and 640px on the longer side for fast CPU inference & bounded RAM
         orig_rgb = original_pil_image.convert("RGB")
         orig_w, orig_h = orig_rgb.size
         max_dim = max(orig_w, orig_h)
-        if max_dim > 1024:
-            scale = 1024.0 / max_dim
-        elif max_dim < 720:
-            scale = 720.0 / max_dim
+        if max_dim > 640:
+            scale = 640.0 / max_dim
+        elif max_dim < 560:
+            scale = 560.0 / max_dim
         else:
             scale = 1.0
         work_w, work_h = int(round(orig_w * scale)), int(round(orig_h * scale))
