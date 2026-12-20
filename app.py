@@ -56,8 +56,8 @@ test_tf = transforms.Compose([
 # ------------------ Home Page ------------------
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
-
+    return templates.TemplateResponse(request, "index.html")
+    
 # ------------------ Prediction API ------------------
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)):
