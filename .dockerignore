@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+knowledge-base/
+41_Paper.pdf
+rose-resnet-test.ipynb
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store

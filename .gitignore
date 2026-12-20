@@ -1,0 +1,10 @@
+knowledge-base/
+.env
+.env.*
+!.env.example
+.lh/
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+venv/

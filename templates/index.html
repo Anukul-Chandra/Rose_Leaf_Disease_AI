@@ -4,39 +4,191 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="/static/style.css" />
-  <title>Rose Leaf Disease Detection</title>
+  <title>Rose Leaf Disease AI</title>
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <h1>Rose Leaf Disease Detection</h1>
-      <p>Upload leaf image and get instant prediction with confidence score.</p>
-    </header>
-
-    <div class="card">
-      <div class="upload-section">
-        <div class="img-preview" id="imgPreview">
-          <span class="img-text">No image selected</span>
+  <!-- Frosted Sticky Top Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
         </div>
-
-        <input type="file" id="imageInput" accept="image/*" />
-        <button id="predictBtn" class="btn">Classify Image</button>
+        <span class="brand-title">Rose Leaf Disease AI</span>
+        <span class="brand-badge">MobileNetV2</span>
       </div>
 
-      <div class="result-section" id="resultSection">
-        <div class="result-card">
-          <h2>Prediction Result</h2>
-          <div class="result-item">
-            <span class="label">Class:</span>
-            <span class="value" id="className">-</span>
-          </div>
-          <div class="result-item">
-            <span class="label">Confidence:</span>
-            <span class="value" id="confidence">-</span>
-          </div>
-        </div>
+      <div class="model-status-pill" aria-label="Model Status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Model Ready</span>
       </div>
     </div>
+  </header>
+
+  <div class="app-shell">
+    <main class="workspace-grid">
+      <!-- Left Panel: Diagnosis Workspace -->
+      <section class="panel diagnosis-panel" aria-label="Diagnosis Workspace">
+        <div class="diagnosis-editorial-header">
+          <div class="editorial-accent-bar" aria-hidden="true"></div>
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">Leaf Diagnosis</h1>
+              <p class="panel-subtitle">Upload a rose leaf photo for instant pathology classification</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="upload-section">
+          <div class="preview-wrapper">
+            <label for="imageInput" class="img-preview" id="imgPreview" tabindex="0">
+              <div class="upload-placeholder" id="uploadPlaceholder">
+                <div class="upload-icon-ring" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                </div>
+                <span class="img-text">Drop leaf image here or click to browse</span>
+                <span class="img-subtext">Supports JPG, PNG, WEBP</span>
+              </div>
+            </label>
+            <label for="imageInput" class="change-img-btn hidden" id="changeImageBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              Change Image
+            </label>
+          </div>
+
+          <div class="preview-toggle-row hidden" id="previewToggleRow">
+            <div class="preview-toggle-bar" role="tablist" aria-label="Image View Mode">
+              <button type="button" class="toggle-pill active" id="toggleOriginalBtn" role="tab" aria-selected="true">Original</button>
+              <button type="button" class="toggle-pill" id="toggleHeatmapBtn" role="tab" aria-selected="false">AI Markings</button>
+            </div>
+            <span class="heatmap-caption hidden" id="heatmapCaption">Circled areas show detected disease spots with AI diagnostic markers</span>
+          </div>
+
+          <div class="upload-actions">
+            <div class="file-meta">
+              <span class="file-name" id="fileName">No file selected</span>
+            </div>
+            <input type="file" id="imageInput" accept="image/*" class="sr-only" />
+            <button id="predictBtn" class="btn primary-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <span id="predictBtnText">Classify Image</span>
+            </button>
+          </div>
+
+          <div class="inline-error hidden" id="predictError" role="alert"></div>
+        </div>
+
+        <!-- Diagnosis Result Card -->
+        <div class="result-card" id="resultSection">
+          <div class="result-header">
+            <span class="result-label-top">Diagnosis Result</span>
+            <span class="status-pill" id="resultStatusPill">Awaiting Image</span>
+          </div>
+
+          <div class="result-main">
+            <div class="disease-name" id="className">—</div>
+            <div class="confidence-row">
+              <span class="conf-label">Model Confidence</span>
+              <span class="conf-value" id="confidence">—</span>
+            </div>
+            <div class="confidence-bar-track" aria-hidden="true">
+              <div class="confidence-bar-fill" id="confidenceBar"></div>
+            </div>
+          </div>
+
+          <div class="warning-banner hidden" id="lowConfidenceWarning" role="status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <span>Low confidence (&lt; 60%) — detection may be uncertain. Upload a clearer, well-lit close-up leaf photo.</span>
+          </div>
+        </div>
+
+        <!-- Supported Classes -->
+        <div class="quick-info">
+          <span class="quick-info-label">Supported Classes</span>
+          <div class="class-pills">
+            <span class="mini-pill"><span class="symptom-dot dot-black-spot" aria-hidden="true"></span>Black Spot</span>
+            <span class="mini-pill"><span class="symptom-dot dot-downy-mildew" aria-hidden="true"></span>Downy Mildew</span>
+            <span class="mini-pill"><span class="symptom-dot dot-dry-leaf" aria-hidden="true"></span>Dry Leaf</span>
+            <span class="mini-pill"><span class="symptom-dot dot-healthy-leaf" aria-hidden="true"></span>Healthy leaf</span>
+            <span class="mini-pill"><span class="symptom-dot dot-insect-hole" aria-hidden="true"></span>Insect Hole</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: AI Disease Assistant -->
+      <section class="panel chat-panel" aria-label="AI Disease Assistant">
+        <div class="chat-header">
+          <div class="chat-brand">
+            <div class="ai-avatar" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z" />
+              </svg>
+            </div>
+            <div>
+              <h2>AI Disease Assistant</h2>
+              <p class="chat-subtitle">English · বাংলা · Banglish</p>
+            </div>
+          </div>
+
+          <div class="chat-header-actions">
+            <span class="context-badge" id="chatContextBadge">Detect a leaf first</span>
+            <button type="button" class="clear-chat-btn" id="clearChatBtn" title="Clear conversation">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+              <span>Clear Chat</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <div class="inline-error hidden" id="chatError" role="alert"></div>
+
+        <div class="chat-footer-controls">
+          <div class="chat-chips hidden" id="chatChips">
+            <button type="button" class="chip" data-question="Treatment ki?">Treatment ki?</button>
+            <button type="button" class="chip" data-question="Ken hoy?">Ken hoy?</button>
+            <button type="button" class="chip" data-question="Prevention kivabe korbo?">Prevention kivabe korbo?</button>
+            <button type="button" class="chip" data-question="How do I care for this plant?">How do I care for this plant?</button>
+          </div>
+
+          <form class="chat-composer" id="chatForm">
+            <input
+              type="text"
+              id="chatInput"
+              placeholder="Ask about symptoms, treatment, or prevention..."
+              autocomplete="off"
+            />
+            <button type="submit" id="sendChatBtn" class="send-icon-btn" aria-label="Send message">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
 
     <footer class="footer">
       <p>Powered by FastAPI + MobileNetV2</p>
@@ -46,56 +198,584 @@
   <script>
     const imageInput = document.getElementById("imageInput");
     const imgPreview = document.getElementById("imgPreview");
+    const changeImageBtn = document.getElementById("changeImageBtn");
+    const previewToggleRow = document.getElementById("previewToggleRow");
+    const toggleOriginalBtn = document.getElementById("toggleOriginalBtn");
+    const toggleHeatmapBtn = document.getElementById("toggleHeatmapBtn");
+    const heatmapCaption = document.getElementById("heatmapCaption");
+    const fileNameEl = document.getElementById("fileName");
     const predictBtn = document.getElementById("predictBtn");
-    const resultSection = document.getElementById("resultSection");
+    const predictBtnText = document.getElementById("predictBtnText");
+    const predictError = document.getElementById("predictError");
 
     const className = document.getElementById("className");
     const confidence = document.getElementById("confidence");
+    const confidenceBar = document.getElementById("confidenceBar");
+    const resultStatusPill = document.getElementById("resultStatusPill");
+    const lowConfidenceWarning = document.getElementById("lowConfidenceWarning");
+
+    const chatContextBadge = document.getElementById("chatContextBadge");
+    const clearChatBtn = document.getElementById("clearChatBtn");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatError = document.getElementById("chatError");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const sendChatBtn = document.getElementById("sendChatBtn");
+    const chatChips = document.getElementById("chatChips");
 
     let selectedFile = null;
+    let originalImageDataUrl = null;
+    let heatmapImageDataUrl = null;
+    let currentDiseaseClass = null;
+    let currentConfidence = null;
+    let chatHistory = [];
+    let isChatLoading = false;
 
-    imageInput.addEventListener("change", () => {
-      const file = imageInput.files[0];
-      if (!file) return;
+    const AI_AVATAR_SVG = `
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z" />
+      </svg>`;
+
+    const USER_AVATAR_SVG = `
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </svg>`;
+
+    const COPY_ICON_SVG = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </svg>`;
+
+    const STARTER_PROMPTS = [
+      {
+        question: "Treatment ki?",
+        label: "Treatment ki?",
+        desc: "Step-by-step care & remedies",
+        theme: "emerald",
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>`
+      },
+      {
+        question: "Ken hoy?",
+        label: "Ken hoy?",
+        desc: "Causes & early symptoms",
+        theme: "amber",
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
+      },
+      {
+        question: "Prevention kivabe korbo?",
+        label: "Prevention kivabe korbo?",
+        desc: "Stop spread to other leaves",
+        theme: "sky",
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`
+      },
+      {
+        question: "How do I care for this plant?",
+        label: "How do I care for this plant?",
+        desc: "Watering, sunlight & pruning",
+        theme: "rose",
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`
+      }
+    ];
+
+    function showError(el, msg) {
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function clearError(el) {
+      el.textContent = "";
+      el.classList.add("hidden");
+    }
+
+    function scrollChatToBottom() {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatInlineMarkdown(escapedText) {
+      return escapedText
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|\s)\*([^*\n]+)\*(?=\s|[.,!?;:]|$)/g, "$1<em>$2</em>");
+    }
+
+    function formatAssistantMarkdown(rawText) {
+      const escaped = escapeHtml(rawText || "");
+      const lines = escaped.split(/\r?\n/);
+      const htmlParts = [];
+      let listType = null;
+      let paragraphLines = [];
+
+      function flushParagraph() {
+        if (paragraphLines.length > 0) {
+          const joined = paragraphLines.map(formatInlineMarkdown).join("<br>");
+          htmlParts.push(`<p>${joined}</p>`);
+          paragraphLines = [];
+        }
+      }
+
+      function closeList() {
+        if (listType === "ul") {
+          htmlParts.push("</ul>");
+        } else if (listType === "ol") {
+          htmlParts.push("</ol>");
+        }
+        listType = null;
+      }
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+
+        if (!line) {
+          flushParagraph();
+          closeList();
+          continue;
+        }
+
+        const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
+        if (headingMatch) {
+          flushParagraph();
+          closeList();
+          htmlParts.push(`<p class="md-heading"><strong>${formatInlineMarkdown(headingMatch[1])}</strong></p>`);
+          continue;
+        }
+
+        const ulMatch = line.match(/^[-*•]\s+(.+)$/);
+        if (ulMatch) {
+          flushParagraph();
+          if (listType !== "ul") {
+            closeList();
+            htmlParts.push("<ul>");
+            listType = "ul";
+          }
+          htmlParts.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
+          continue;
+        }
+
+        const olMatch = line.match(/^\d+\.\s+(.+)$/);
+        if (olMatch) {
+          flushParagraph();
+          if (listType !== "ol") {
+            closeList();
+            htmlParts.push("<ol>");
+            listType = "ol";
+          }
+          htmlParts.push(`<li>${formatInlineMarkdown(olMatch[1])}</li>`);
+          continue;
+        }
+
+        closeList();
+        paragraphLines.push(line);
+      }
+
+      flushParagraph();
+      closeList();
+
+      return htmlParts.join("") || `<p>${formatInlineMarkdown(escaped)}</p>`;
+    }
+
+    function removeEmptyState() {
+      const empty = chatMessages.querySelector(".chat-empty-state");
+      if (empty) {
+        empty.remove();
+      }
+      chatChips.classList.remove("hidden");
+    }
+
+    function renderEmptyState() {
+      chatMessages.innerHTML = "";
+      chatChips.classList.add("hidden");
+
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "chat-empty-state";
+
+      const contextNote = currentDiseaseClass
+        ? `Ready to discuss <strong>${escapeHtml(currentDiseaseClass)}</strong> (${(currentConfidence * 100).toFixed(2)}%)`
+        : "Upload and classify a leaf image, or pick a starter question below";
+
+      emptyEl.innerHTML = `
+        <div class="empty-botanical-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
+        </div>
+        <h3>Ask anything about rose leaf care</h3>
+        <p class="empty-subtitle">${contextNote}</p>
+        <div class="starter-grid">
+          ${STARTER_PROMPTS.map(
+            (item) => `
+              <button type="button" class="starter-card starter-${item.theme}" data-question="${escapeHtml(item.question)}">
+                <span class="starter-icon badge-${item.theme}">${item.icon}</span>
+                <div class="starter-text">
+                  <span class="starter-title">${escapeHtml(item.label)}</span>
+                  <span class="starter-desc">${escapeHtml(item.desc)}</span>
+                </div>
+              </button>
+            `
+          ).join("")}
+        </div>
+      `;
+
+      emptyEl.querySelectorAll(".starter-card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const q = btn.getAttribute("data-question");
+          if (q) sendChatMessage(q);
+        });
+      });
+
+      chatMessages.appendChild(emptyEl);
+    }
+
+    function appendMessage(role, text) {
+      removeEmptyState();
+
+      const wrapper = document.createElement("div");
+      wrapper.className = `chat-message ${role}`;
+
+      const avatar = document.createElement("div");
+      avatar.className = `msg-avatar ${role}`;
+      avatar.innerHTML = role === "assistant" ? AI_AVATAR_SVG : USER_AVATAR_SVG;
+
+      const bubbleWrap = document.createElement("div");
+      bubbleWrap.className = "bubble-wrap";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+
+      if (role === "assistant") {
+        bubble.innerHTML = formatAssistantMarkdown(text);
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "copy-btn";
+        copyBtn.title = "Copy reply";
+        copyBtn.innerHTML = `${COPY_ICON_SVG}<span>Copy</span>`;
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+            copyBtn.querySelector("span").textContent = "Copied";
+            copyBtn.classList.add("copied");
+            setTimeout(() => {
+              copyBtn.querySelector("span").textContent = "Copy";
+              copyBtn.classList.remove("copied");
+            }, 1600);
+          } catch (_) {
+            // Clipboard unavailable
+          }
+        });
+
+        bubbleWrap.appendChild(bubble);
+        bubbleWrap.appendChild(copyBtn);
+      } else {
+        bubble.textContent = text;
+        bubbleWrap.appendChild(bubble);
+      }
+
+      wrapper.appendChild(avatar);
+      wrapper.appendChild(bubbleWrap);
+      chatMessages.appendChild(wrapper);
+      scrollChatToBottom();
+      return wrapper;
+    }
+
+    function showTypingIndicator() {
+      removeEmptyState();
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "chat-message assistant typing-row";
+      wrapper.id = "typingIndicator";
+
+      const avatar = document.createElement("div");
+      avatar.className = "msg-avatar assistant";
+      avatar.innerHTML = AI_AVATAR_SVG;
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble typing-bubble";
+      bubble.innerHTML = `
+        <div class="typing-dots" aria-label="Assistant is typing">
+          <span></span><span></span><span></span>
+        </div>
+      `;
+
+      wrapper.appendChild(avatar);
+      wrapper.appendChild(bubble);
+      chatMessages.appendChild(wrapper);
+      scrollChatToBottom();
+    }
+
+    function removeTypingIndicator() {
+      const indicator = document.getElementById("typingIndicator");
+      if (indicator) {
+        indicator.remove();
+      }
+    }
+
+    function resetChatForPrediction(predictedClass, confValue) {
+      currentDiseaseClass = predictedClass;
+      currentConfidence = confValue;
+      chatHistory = [];
+      clearError(chatError);
+      chatMessages.innerHTML = "";
+
+      const pct = (confValue * 100).toFixed(2);
+      chatContextBadge.textContent = `${predictedClass} · ${pct}%`;
+      chatContextBadge.classList.add("active");
+
+      let greeting = `Detected **${predictedClass}** with **${pct}%** confidence. Ask me anything about its causes, treatment, or prevention!`;
+      if (confValue < 0.60) {
+        greeting += "\n\nNote: Confidence is below 60%, so this result may be uncertain — consider uploading a clearer leaf photo as well.";
+      }
+      appendMessage("assistant", greeting);
+    }
+
+    function setPreviewMode(mode) {
+      const previewImg = imgPreview.querySelector("img");
+      if (!previewImg) return;
+
+      if (mode === "heatmap" && heatmapImageDataUrl) {
+        previewImg.src = heatmapImageDataUrl;
+        previewImg.alt = "AI Diagnostic Markings";
+        imgPreview.classList.add("markings-active");
+        toggleHeatmapBtn.classList.add("active");
+        toggleHeatmapBtn.setAttribute("aria-selected", "true");
+        toggleOriginalBtn.classList.remove("active");
+        toggleOriginalBtn.setAttribute("aria-selected", "false");
+        heatmapCaption.classList.remove("hidden");
+      } else if (originalImageDataUrl) {
+        previewImg.src = originalImageDataUrl;
+        previewImg.alt = "Selected Rose Leaf";
+        imgPreview.classList.remove("markings-active");
+        toggleOriginalBtn.classList.add("active");
+        toggleOriginalBtn.setAttribute("aria-selected", "true");
+        toggleHeatmapBtn.classList.remove("active");
+        toggleHeatmapBtn.setAttribute("aria-selected", "false");
+        heatmapCaption.classList.add("hidden");
+      }
+    }
+
+    function resetHeatmapToggle() {
+      heatmapImageDataUrl = null;
+      imgPreview.classList.remove("markings-active");
+      previewToggleRow.classList.add("hidden");
+      heatmapCaption.classList.add("hidden");
+      toggleOriginalBtn.classList.add("active");
+      toggleOriginalBtn.setAttribute("aria-selected", "true");
+      toggleHeatmapBtn.classList.remove("active");
+      toggleHeatmapBtn.setAttribute("aria-selected", "false");
+    }
+
+    toggleOriginalBtn.addEventListener("click", () => setPreviewMode("original"));
+    toggleHeatmapBtn.addEventListener("click", () => setPreviewMode("heatmap"));
+
+    function handleSelectedFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showError(predictError, "Please select a valid image file (JPG, PNG, WEBP).");
+        return;
+      }
 
       selectedFile = file;
+      fileNameEl.textContent = file.name;
+      clearError(predictError);
+      resetHeatmapToggle();
 
       const reader = new FileReader();
       reader.onload = () => {
-        imgPreview.innerHTML = `<img src="${reader.result}" alt="Leaf Image" />`;
+        originalImageDataUrl = reader.result;
+        imgPreview.innerHTML = "";
+        imgPreview.classList.add("has-image");
+        changeImageBtn.classList.remove("hidden");
+        const img = document.createElement("img");
+        img.src = originalImageDataUrl;
+        img.alt = "Selected Rose Leaf";
+        imgPreview.appendChild(img);
       };
       reader.readAsDataURL(file);
+    }
+
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files[0];
+      if (file) {
+        handleSelectedFile(file);
+      }
+    });
+
+    imgPreview.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      imgPreview.classList.add("drag-active");
+    });
+
+    imgPreview.addEventListener("dragleave", () => {
+      imgPreview.classList.remove("drag-active");
+    });
+
+    imgPreview.addEventListener("drop", (e) => {
+      e.preventDefault();
+      imgPreview.classList.remove("drag-active");
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        handleSelectedFile(file);
+      }
     });
 
     predictBtn.addEventListener("click", async () => {
+      clearError(predictError);
+
       if (!selectedFile) {
-        alert("Please select an image first!");
+        showError(predictError, "Please select a rose leaf image first.");
         return;
       }
 
       const formData = new FormData();
       formData.append("file", selectedFile);
 
-      predictBtn.innerText = "Classifying...";
+      predictBtnText.textContent = "Classifying...";
       predictBtn.disabled = true;
 
-      const response = await fetch("/predict", {
-        method: "POST",
-        body: formData,
-      });
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          body: formData,
+        });
 
-      const data = await response.json();
+        if (!response.ok) {
+          throw new Error(`Server returned status ${response.status}`);
+        }
 
-      predictBtn.innerText = "Classify Image";
-      predictBtn.disabled = false;
+        const data = await response.json();
 
-      if (data.success) {
-        className.innerText = data.class;
-        confidence.innerText = (data.confidence * 100).toFixed(2) + "%";
-      } else {
-        alert("Prediction failed: " + data.message);
+        if (data.success) {
+          const pct = (data.confidence * 100).toFixed(2);
+          className.textContent = data.class;
+          confidence.textContent = `${pct}% (${data.confidence})`;
+
+          const clampedPct = Math.max(0, Math.min(100, data.confidence * 100));
+          confidenceBar.style.width = `${clampedPct}%`;
+          confidenceBar.classList.remove("healthy", "detected", "low");
+
+          if (data.confidence < 0.60) {
+            confidenceBar.classList.add("low");
+            lowConfidenceWarning.classList.remove("hidden");
+            resultStatusPill.textContent = "Low Confidence";
+            resultStatusPill.className = "status-pill low";
+          } else if (data.class === "Healthy leaf") {
+            confidenceBar.classList.add("healthy");
+            lowConfidenceWarning.classList.add("hidden");
+            resultStatusPill.textContent = "Healthy";
+            resultStatusPill.className = "status-pill healthy";
+          } else {
+            confidenceBar.classList.add("detected");
+            lowConfidenceWarning.classList.add("hidden");
+            resultStatusPill.textContent = "Detected";
+            resultStatusPill.className = "status-pill detected";
+          }
+
+          if (data.heatmap) {
+            heatmapImageDataUrl = data.heatmap;
+            previewToggleRow.classList.remove("hidden");
+            setPreviewMode("original");
+          } else {
+            resetHeatmapToggle();
+          }
+
+          resetChatForPrediction(data.class, data.confidence);
+        } else {
+          showError(predictError, data.message || "Prediction failed.");
+        }
+      } catch (err) {
+        showError(predictError, "Could not classify image. Please check your connection and try again.");
+      } finally {
+        predictBtnText.textContent = "Classify Image";
+        predictBtn.disabled = false;
       }
     });
+
+    async function sendChatMessage(rawText) {
+      const message = rawText.trim();
+      if (!message || isChatLoading) return;
+
+      clearError(chatError);
+      isChatLoading = true;
+      sendChatBtn.disabled = true;
+      chatInput.disabled = true;
+
+      appendMessage("user", message);
+      chatInput.value = "";
+      showTypingIndicator();
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            disease_class: currentDiseaseClass,
+            confidence: currentConfidence,
+            history: chatHistory,
+          }),
+        });
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (_) {
+          data = null;
+        }
+
+        removeTypingIndicator();
+
+        if (!res.ok || !data || !data.success) {
+          const errMsg = (data && data.message) ? data.message : `Chat request failed (${res.status}).`;
+          showError(chatError, errMsg);
+          return;
+        }
+
+        appendMessage("assistant", data.reply);
+        chatHistory.push({ role: "user", text: message });
+        chatHistory.push({ role: "model", text: data.reply });
+      } catch (err) {
+        removeTypingIndicator();
+        showError(chatError, "Network error while contacting the assistant. Please try again.");
+      } finally {
+        isChatLoading = false;
+        sendChatBtn.disabled = false;
+        chatInput.disabled = false;
+        chatInput.focus();
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendChatMessage(chatInput.value);
+    });
+
+    chatChips.addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      const question = chip.getAttribute("data-question");
+      if (question) {
+        sendChatMessage(question);
+      }
+    });
+
+    clearChatBtn.addEventListener("click", () => {
+      if (isChatLoading) return;
+      chatHistory = [];
+      clearError(chatError);
+      renderEmptyState();
+    });
+
+    renderEmptyState();
   </script>
 </body>
 </html>

@@ -1,13 +1,15 @@
-FROM python:3.9
+FROM python:3.9-slim
 
 WORKDIR /code
 
-# Requirements ফাইল কপি এবং ইনস্টল করা
+# Copy requirements and install dependencies with CPU-only PyTorch extra index
 COPY ./requirements.txt /code/requirements.txt
-RUN pip install --no-cache-dir --upgrade -r /code/requirements.txt
+RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r /code/requirements.txt
 
-# সব ফাইল কপি করা
+# Copy application files
 COPY . .
 
-# FastAPI রান করার কমান্ড
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "7860"]
+EXPOSE 7860
+
+# Respect Render's dynamic $PORT while defaulting to 7860 for Hugging Face Spaces
+CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT:-7860}"]
