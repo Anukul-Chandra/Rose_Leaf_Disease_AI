@@ -2,6 +2,7 @@
 .env
 .env.*
 knowledge-base/
+assets/
 41_Paper.pdf
 rose-resnet-test.ipynb
 __pycache__/

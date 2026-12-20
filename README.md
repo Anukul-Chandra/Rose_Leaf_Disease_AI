@@ -8,7 +8,6 @@
 
 A **production-grade, lightweight deep learning web application** for automatic rose leaf disease diagnosis using **MobileNetV2**, **Grad-CAM AI Markings**, and a **bilingual AI Disease Assistant** powered by **Google Gemini**, built with **FastAPI** and a **Light Botanical SaaS** interface.
 
-<!-- Replace assets/ui-preview.png once the new Light Botanical UI screenshot is added -->
 ![Rose Leaf Disease AI — Light Botanical UI](assets/ui-preview.png)
 
 ---
