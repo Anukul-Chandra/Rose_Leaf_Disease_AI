@@ -250,6 +250,14 @@ body {
   object-fit: cover;
 }
 
+.img-preview.markings-active {
+  background: #f1f5f9;
+}
+
+.img-preview.markings-active img {
+  object-fit: contain;
+}
+
 .upload-placeholder {
   display: flex;
   flex-direction: column;
@@ -307,6 +315,50 @@ body {
   background: #ffffff;
   border-color: var(--emerald);
   color: var(--emerald);
+}
+
+.preview-toggle-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.preview-toggle-bar {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-light);
+  gap: 3px;
+}
+
+.toggle-pill {
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.toggle-pill:hover:not(.active) {
+  color: var(--ink-primary);
+}
+
+.toggle-pill.active {
+  background: var(--emerald);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+}
+
+.heatmap-caption {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  text-align: center;
 }
 
 .upload-actions {

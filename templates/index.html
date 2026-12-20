@@ -67,6 +67,14 @@
             </label>
           </div>
 
+          <div class="preview-toggle-row hidden" id="previewToggleRow">
+            <div class="preview-toggle-bar" role="tablist" aria-label="Image View Mode">
+              <button type="button" class="toggle-pill active" id="toggleOriginalBtn" role="tab" aria-selected="true">Original</button>
+              <button type="button" class="toggle-pill" id="toggleHeatmapBtn" role="tab" aria-selected="false">AI Markings</button>
+            </div>
+            <span class="heatmap-caption hidden" id="heatmapCaption">Circled areas show detected disease spots with AI diagnostic markers</span>
+          </div>
+
           <div class="upload-actions">
             <div class="file-meta">
               <span class="file-name" id="fileName">No file selected</span>
@@ -191,6 +199,10 @@
     const imageInput = document.getElementById("imageInput");
     const imgPreview = document.getElementById("imgPreview");
     const changeImageBtn = document.getElementById("changeImageBtn");
+    const previewToggleRow = document.getElementById("previewToggleRow");
+    const toggleOriginalBtn = document.getElementById("toggleOriginalBtn");
+    const toggleHeatmapBtn = document.getElementById("toggleHeatmapBtn");
+    const heatmapCaption = document.getElementById("heatmapCaption");
     const fileNameEl = document.getElementById("fileName");
     const predictBtn = document.getElementById("predictBtn");
     const predictBtnText = document.getElementById("predictBtnText");
@@ -212,6 +224,8 @@
     const chatChips = document.getElementById("chatChips");
 
     let selectedFile = null;
+    let originalImageDataUrl = null;
+    let heatmapImageDataUrl = null;
     let currentDiseaseClass = null;
     let currentConfidence = null;
     let chatHistory = [];
@@ -525,6 +539,45 @@
       appendMessage("assistant", greeting);
     }
 
+    function setPreviewMode(mode) {
+      const previewImg = imgPreview.querySelector("img");
+      if (!previewImg) return;
+
+      if (mode === "heatmap" && heatmapImageDataUrl) {
+        previewImg.src = heatmapImageDataUrl;
+        previewImg.alt = "AI Diagnostic Markings";
+        imgPreview.classList.add("markings-active");
+        toggleHeatmapBtn.classList.add("active");
+        toggleHeatmapBtn.setAttribute("aria-selected", "true");
+        toggleOriginalBtn.classList.remove("active");
+        toggleOriginalBtn.setAttribute("aria-selected", "false");
+        heatmapCaption.classList.remove("hidden");
+      } else if (originalImageDataUrl) {
+        previewImg.src = originalImageDataUrl;
+        previewImg.alt = "Selected Rose Leaf";
+        imgPreview.classList.remove("markings-active");
+        toggleOriginalBtn.classList.add("active");
+        toggleOriginalBtn.setAttribute("aria-selected", "true");
+        toggleHeatmapBtn.classList.remove("active");
+        toggleHeatmapBtn.setAttribute("aria-selected", "false");
+        heatmapCaption.classList.add("hidden");
+      }
+    }
+
+    function resetHeatmapToggle() {
+      heatmapImageDataUrl = null;
+      imgPreview.classList.remove("markings-active");
+      previewToggleRow.classList.add("hidden");
+      heatmapCaption.classList.add("hidden");
+      toggleOriginalBtn.classList.add("active");
+      toggleOriginalBtn.setAttribute("aria-selected", "true");
+      toggleHeatmapBtn.classList.remove("active");
+      toggleHeatmapBtn.setAttribute("aria-selected", "false");
+    }
+
+    toggleOriginalBtn.addEventListener("click", () => setPreviewMode("original"));
+    toggleHeatmapBtn.addEventListener("click", () => setPreviewMode("heatmap"));
+
     function handleSelectedFile(file) {
       if (!file || !file.type.startsWith("image/")) {
         showError(predictError, "Please select a valid image file (JPG, PNG, WEBP).");
@@ -534,14 +587,16 @@
       selectedFile = file;
       fileNameEl.textContent = file.name;
       clearError(predictError);
+      resetHeatmapToggle();
 
       const reader = new FileReader();
       reader.onload = () => {
+        originalImageDataUrl = reader.result;
         imgPreview.innerHTML = "";
         imgPreview.classList.add("has-image");
         changeImageBtn.classList.remove("hidden");
         const img = document.createElement("img");
-        img.src = reader.result;
+        img.src = originalImageDataUrl;
         img.alt = "Selected Rose Leaf";
         imgPreview.appendChild(img);
       };
@@ -623,6 +678,14 @@
             lowConfidenceWarning.classList.add("hidden");
             resultStatusPill.textContent = "Detected";
             resultStatusPill.className = "status-pill detected";
+          }
+
+          if (data.heatmap) {
+            heatmapImageDataUrl = data.heatmap;
+            previewToggleRow.classList.remove("hidden");
+            setPreviewMode("original");
+          } else {
+            resetHeatmapToggle();
           }
 
           resetChatForPrediction(data.class, data.confidence);
