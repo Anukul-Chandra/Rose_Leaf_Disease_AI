@@ -6,3 +6,6 @@ pillow
 numpy
 jinja2
 python-multipart
+google-genai
+openai
+python-dotenv
