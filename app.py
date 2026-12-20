@@ -237,12 +237,18 @@ def generate_gradcam_overlay(
         cam = (weights * activations).sum(dim=1, keepdim=True)
         cam = F.relu(cam)
 
-        # Work at >= 720px on the longer side so callout text and rings are crisp
+        # Work between 720px and 1024px on the longer side for crisp text & bounded RAM
         orig_rgb = original_pil_image.convert("RGB")
         orig_w, orig_h = orig_rgb.size
-        scale = max(1.0, 720.0 / max(orig_w, orig_h))
+        max_dim = max(orig_w, orig_h)
+        if max_dim > 1024:
+            scale = 1024.0 / max_dim
+        elif max_dim < 720:
+            scale = 720.0 / max_dim
+        else:
+            scale = 1.0
         work_w, work_h = int(round(orig_w * scale)), int(round(orig_h * scale))
-        work_img = orig_rgb.resize((work_w, work_h), Image.Resampling.LANCZOS) if scale > 1.0 else orig_rgb.copy()
+        work_img = orig_rgb.resize((work_w, work_h), Image.Resampling.LANCZOS) if scale != 1.0 else orig_rgb.copy()
 
         cam = F.interpolate(cam, size=(work_h, work_w), mode="bilinear", align_corners=False)
         cam_np = cam.squeeze().detach().cpu().numpy()
@@ -516,7 +522,13 @@ def _is_configured_key(value: Optional[str]) -> bool:
     if not value:
         return False
     stripped = value.strip()
-    return bool(stripped) and stripped not in {"your_api_key_here", "your_key_here"}
+    placeholders = {
+        "your_api_key_here",
+        "your_key_here",
+        "your_gemini_api_key_here",
+        "your_openai_api_key_here",
+    }
+    return bool(stripped) and stripped not in placeholders
 
 
 @app.post("/chat")
